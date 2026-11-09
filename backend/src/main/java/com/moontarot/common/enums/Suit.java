@@ -29,4 +29,14 @@ public enum Suit {
     public String getCode() {
         return code;
     }
+
+    /** 按 code 解析(大小写不敏感),未匹配返回 null。 */
+    public static Suit fromCode(String code) {
+        for (Suit v : values()) {
+            if (v.code.equalsIgnoreCase(code)) {
+                return v;
+            }
+        }
+        return null;
+    }
 }

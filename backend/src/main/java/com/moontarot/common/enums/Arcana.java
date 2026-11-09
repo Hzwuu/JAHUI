@@ -23,4 +23,14 @@ public enum Arcana {
     public String getCode() {
         return code;
     }
+
+    /** 按 code 解析(大小写不敏感),未匹配返回 null。 */
+    public static Arcana fromCode(String code) {
+        for (Arcana v : values()) {
+            if (v.code.equalsIgnoreCase(code)) {
+                return v;
+            }
+        }
+        return null;
+    }
 }
