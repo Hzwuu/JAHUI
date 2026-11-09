@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: moontarot-backend
+  datasource:
+    # 连接信息全部经环境变量注入,默认值仅用于本地开发
+    url: 'jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:moontarot}?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+server:
+  port: 8080
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+# 后续阶段(AI 域)的 DeepSeek 配置占位:
+# 密钥只允许经环境变量 DEEPSEEK_API_KEY 注入,严禁写入本文件或任何提交到仓库的文件。
+# ai:
+#   deepseek:
+#     base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+#     api-key: ${DEEPSEEK_API_KEY:}
+#     model: ${DEEPSEEK_MODEL:deepseek-chat}

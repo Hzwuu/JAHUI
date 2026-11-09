@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* MoonTarot 全局基础样式 */
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
