@@ -11,6 +11,14 @@ spring:
 server:
   port: 8080
 
+app:
+  jwt:
+    # 生产环境必须配置 JWT_SECRET,否则启动失败;
+    # 开发环境缺省时使用安全随机临时密钥(重启后所有令牌失效)
+    secret: ${JWT_SECRET:}
+    # Access Token 有效期(秒):2 小时;Refresh Token 后续阶段实现
+    expire-seconds: 7200
+
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
