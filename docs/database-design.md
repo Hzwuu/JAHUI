@@ -44,7 +44,7 @@ users ──< user_settings
 
 - `users` 表**只存注册用户**;游客不创建用户行。
 - `tarot_sessions` 通过双通道归属:
-  - `user_id`:注册用户(外键 `ON DELETE SET NULL`,删号不级联删除会话数据,匿名留存)
+  - `user_id`:注册用户。存在关联会话时由外键阻止直接删号，当前阶段通过停用保留历史。
   - `client_token`:游客匿名标识(前端生成 UUID 持久化于 localStorage)
 - `CHECK (user_id IS NOT NULL OR client_token IS NOT NULL)` 保证每个会话必有归属。
 - 游客升级注册后可选择将历史会话迁移绑定(后续阶段提供合并接口)。
@@ -67,7 +67,7 @@ users ──< user_settings
 
 | 关系 | 策略 | 理由 |
 |------|------|------|
-| sessions → users | `SET NULL` | 用户注销不删除占卜数据 |
+| sessions → users | 默认限制 | 保留会话归属，有关联会话时禁止直接删除用户 |
 | draws/interpretations → sessions | `CASCADE` | 会话删除连带清理 |
 | settings → users | `CASCADE` | 随用户清理 |
 | sessions → spreads、draws → cards | `RESTRICT`(默认) | 基础数据受业务引用保护,防误删 |

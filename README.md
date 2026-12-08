@@ -28,6 +28,8 @@ MoonTarot/
 
 ## 快速开始
 
+当前开发范围和本地验收步骤见 [自用首版开发与验收](docs/first-release.md)。
+
 ### 前端
 
 ```bash
