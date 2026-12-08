@@ -1,24 +1,26 @@
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [vue(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
-  server: {
-    proxy: {
-      // 前端统一以 /api 前缀请求后端,开发环境由 Vite 代理转发
-      '/api': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
+export default defineConfig(({ mode }) => {
+  const { JAHUI_BACKEND_URL } = loadEnv(mode, process.cwd(), 'JAHUI_')
+  return {
+    plugins: [vue(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-  },
+    server: {
+      proxy: {
+        // 后端路由本身使用 /api，转发时保留路径。
+        '/api': {
+          target: JAHUI_BACKEND_URL || 'http://127.0.0.1:8080',
+          changeOrigin: true,
+        },
+      },
+    },
+  }
 })
