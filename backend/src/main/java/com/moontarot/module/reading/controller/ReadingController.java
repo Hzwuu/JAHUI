@@ -4,12 +4,16 @@ import com.moontarot.common.api.PageResult;
 import com.moontarot.common.api.Result;
 import com.moontarot.common.security.CurrentUser;
 import com.moontarot.module.reading.dto.CreateReadingRequest;
+import com.moontarot.module.reading.dto.FinishManualDrawRequest;
+import com.moontarot.module.reading.dto.ManualDrawDraft;
 import com.moontarot.module.reading.dto.ReadingDetail;
 import com.moontarot.module.reading.dto.ReadingSummary;
 import com.moontarot.module.reading.service.ReadingService;
+import com.moontarot.module.reading.service.ManualDrawService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,14 +38,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReadingController {
 
     private final ReadingService readingService;
+    private final ManualDrawService manualDrawService;
 
-    public ReadingController(ReadingService readingService) {
+    public ReadingController(ReadingService readingService, ManualDrawService manualDrawService) {
         this.readingService = readingService;
+        this.manualDrawService = manualDrawService;
     }
 
     @PostMapping
     public Result<ReadingDetail> create(@Valid @RequestBody CreateReadingRequest request) {
         return Result.ok(readingService.create(CurrentUser.userId(), request));
+    }
+
+    @PostMapping("/manual")
+    public Result<ManualDrawDraft> startManual(@Valid @RequestBody CreateReadingRequest request) {
+        return Result.ok(manualDrawService.start(CurrentUser.userId(), request));
+    }
+
+    @PostMapping("/manual/{draftId}/finish")
+    public Result<ReadingDetail> finishManual(@PathVariable @Size(min = 36, max = 36) String draftId,
+                                              @Valid @RequestBody FinishManualDrawRequest request) {
+        return Result.ok(manualDrawService.finish(CurrentUser.userId(), draftId, request.slots()));
     }
 
     @GetMapping

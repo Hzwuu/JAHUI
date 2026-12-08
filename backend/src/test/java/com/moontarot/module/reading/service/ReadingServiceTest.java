@@ -37,6 +37,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -99,9 +102,11 @@ class ReadingServiceTest {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = {true, false})
     @DisplayName("抽牌:78 张中无重复抽取,正逆位合法,会话与抽牌同一事务落库")
-    void createDrawsDistinctCardsWithValidOrientations() {
+    void createDrawsDistinctCardsWithValidOrientations(Boolean allowReversed) {
         when(spreadMapper.selectOne(any())).thenReturn(spread);
         when(positionMapper.selectList(any())).thenReturn(positions);
         when(cardMapper.selectList(isNull())).thenReturn(allCards);
@@ -113,7 +118,7 @@ class ReadingServiceTest {
         when(drawMapper.insert(any(TarotDraw.class))).thenReturn(1);
 
         ReadingDetail result = readingService.create(5L,
-                new CreateReadingRequest("three", "我的事业如何?"));
+                new CreateReadingRequest("three", "我的事业如何?", allowReversed));
 
         // 会话归属与状态
         ArgumentCaptor<TarotSession> sessionCaptor = ArgumentCaptor.forClass(TarotSession.class);
@@ -138,11 +143,15 @@ class ReadingServiceTest {
         inserted.forEach(d -> assertNotNull(d.getOrientation(), "每张牌必须有正逆位"));
         inserted.forEach(d -> assertTrue(d.getOrientation() == Orientation.UPRIGHT
                 || d.getOrientation() == Orientation.REVERSED));
+        if (Boolean.FALSE.equals(allowReversed)) {
+            inserted.forEach(d -> assertEquals(Orientation.UPRIGHT, d.getOrientation()));
+        }
 
         // 返回详情完整
         assertEquals(3, result.draws().size());
         assertEquals("three", result.spreadCode());
         assertEquals("三张牌阵", result.spreadNameZh());
+        assertNotNull(result.createdAt());
         assertEquals(Set.of(1, 2, 3),
                 result.draws().stream().map(d -> d.positionOrder()).collect(Collectors.toSet()));
     }
@@ -152,7 +161,7 @@ class ReadingServiceTest {
     void createRejectsUnknownSpread() {
         when(spreadMapper.selectOne(any())).thenReturn(null);
         BizException e = assertThrows(BizException.class,
-                () -> readingService.create(5L, new CreateReadingRequest("nope", null)));
+                () -> readingService.create(5L, new CreateReadingRequest("nope", null, null)));
         assertEquals(404, e.getCode());
     }
 

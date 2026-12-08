@@ -20,3 +20,21 @@ logs/
 # 临时产物
 *.tmp
 backend.zip
+
+# 本机运行、数据库备份及验收产物（源码 SQL、测试和牌图保留）
+/outputs/
+/runtime/
+/backups/
+/snapshots/
+*.sql.bak
+*.tsbuildinfo
+
+# 本地凭据及私钥；共享配置只使用环境变量占位符
+*.pem
+*.key
+*.p12
+*.pfx
+.my.cnf
+.mylogin.cnf
+backend/src/main/resources/application-local.*
+backend/src/main/resources/application-secrets.*

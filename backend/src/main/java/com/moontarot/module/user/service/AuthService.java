@@ -11,6 +11,9 @@ import com.moontarot.module.user.entity.User;
 import com.moontarot.module.user.entity.UserSetting;
 import com.moontarot.module.user.mapper.UserMapper;
 import com.moontarot.module.user.mapper.UserSettingMapper;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -40,7 +43,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest req) {
         String username = req.username().trim();
         String email = req.email() == null || req.email().isBlank()
-                ? null : req.email().trim().toLowerCase();
+                ? null : req.email().trim().toLowerCase(Locale.ROOT);
 
         if (userMapper.selectCount(
                 new LambdaQueryWrapper<User>().eq(User::getUsername, username)) > 0) {
@@ -59,6 +62,7 @@ public class AuthService {
                 ? username : req.nickname().trim());
         user.setRole("USER");
         user.setStatus(1);
+        user.setCreatedAt(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
         try {
             userMapper.insert(user);
         } catch (DataIntegrityViolationException e) {

@@ -1,5 +1,6 @@
 package com.moontarot.module.reading.dto;
 
+import com.moontarot.common.enums.InterpretationApiStatus;
 import java.time.LocalDateTime;
 
 /**
@@ -13,5 +14,6 @@ import java.time.LocalDateTime;
  * @param createdAt    创建时间
  */
 public record ReadingSummary(Long sessionId, String spreadCode, String spreadNameZh,
-                             String question, int drawCount, LocalDateTime createdAt) {
+                             String question, int drawCount, LocalDateTime createdAt,
+                             InterpretationApiStatus interpretationStatus) {
 }

@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS tarot_sessions (
     PRIMARY KEY (id),
     KEY idx_sessions_user (user_id, created_at),
     KEY idx_sessions_client (client_token, created_at),
-    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_sessions_spread FOREIGN KEY (spread_id) REFERENCES tarot_spreads (id),
     CONSTRAINT chk_sessions_owner CHECK (user_id IS NOT NULL OR client_token IS NOT NULL)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '占卜会话';
@@ -132,23 +132,82 @@ CREATE TABLE IF NOT EXISTS tarot_draws (
     CONSTRAINT fk_draws_card FOREIGN KEY (card_id) REFERENCES tarot_cards (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '抽牌记录';
 
+-- 手动抽牌的服务器牌序。提交后只保留用于重试的选牌位置和会话 ID。
+CREATE TABLE IF NOT EXISTS tarot_manual_draws (
+    id             CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    user_id        BIGINT UNSIGNED NOT NULL,
+    spread_code    VARCHAR(32) NOT NULL,
+    question       VARCHAR(200) NULL,
+    allow_reversed BOOLEAN NOT NULL,
+    deck           VARCHAR(2048) NOT NULL,
+    draw_count     TINYINT UNSIGNED NOT NULL,
+    expires_at     DATETIME NOT NULL,
+    session_id     BIGINT UNSIGNED NULL,
+    selected_slots VARCHAR(16) NULL,
+    PRIMARY KEY (id),
+    KEY idx_manual_draws_owner_expiry (user_id, expires_at),
+    CONSTRAINT fk_manual_draws_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_manual_draws_session FOREIGN KEY (session_id) REFERENCES tarot_sessions (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '手动抽牌草稿';
+
 -- ---------------------------------------------------------------------
--- 8. tarot_interpretations AI 解读(与牌义/抽牌分表,一个会话一份,重生成时覆盖)
+-- 8. AI 解读与尝试记录。一个会话一份解读，成功结果保留，失败可重试。
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS tarot_interpretations (
-    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
-    session_id    BIGINT UNSIGNED NOT NULL                COMMENT '会话 ID → tarot_sessions.id',
-    content       TEXT            NOT NULL                COMMENT 'AI 解读全文',
-    provider      VARCHAR(32)     NOT NULL DEFAULT 'deepseek' COMMENT 'AI 服务商',
-    model         VARCHAR(64)     NULL                    COMMENT '所用模型名',
-    status        VARCHAR(16)     NOT NULL DEFAULT 'SUCCESS' COMMENT '状态:PENDING 生成中 / SUCCESS 成功 / FAILED 失败',
-    error_message VARCHAR(500)    NULL                    COMMENT '失败原因',
-    created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    updated_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    session_id            BIGINT UNSIGNED NOT NULL                COMMENT '会话 ID → tarot_sessions.id',
+    content_json          JSON            NULL                    COMMENT '校验后的结构化解读(仅 SUCCESS 写入)',
+    provider              VARCHAR(32)     NOT NULL DEFAULT 'deepseek' COMMENT 'AI 服务商',
+    model                 VARCHAR(64)     NULL                    COMMENT '最近一次使用的模型 ID',
+    prompt_version        VARCHAR(32)     NULL                    COMMENT '最近一次成功使用的 Prompt 版本',
+    schema_version        INT UNSIGNED    NULL                    COMMENT '最近一次成功使用的 Schema 版本',
+    status                VARCHAR(16)     NOT NULL DEFAULT 'PENDING' COMMENT '状态:PENDING/SUCCESS/FAILED',
+    error_code            VARCHAR(64)     NULL                    COMMENT '错误分类',
+    error_message         VARCHAR(500)    NULL                    COMMENT '已脱敏的可展示错误信息',
+    attempt_count         INT UNSIGNED    NOT NULL DEFAULT 0      COMMENT 'claim/重试计数(不是成本统计)',
+    attempt_token         CHAR(36)        NULL                    COMMENT '当前 claim 的 UUID',
+    queued_at             DATETIME        NULL                    COMMENT '进入队列时间',
+    queue_deadline        DATETIME        NULL                    COMMENT '排队截止时间',
+    execution_started_at  DATETIME        NULL                    COMMENT 'Worker 开始执行时间',
+    execution_lease_until DATETIME        NULL                    COMMENT '执行租约截止时间',
+    completed_at          DATETIME        NULL                    COMMENT '成功/失败完成时间',
+    created_at            DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at            DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
     UNIQUE KEY uk_interp_session (session_id),
+    KEY idx_interp_status_lease (status, execution_lease_until),
     CONSTRAINT fk_interp_session FOREIGN KEY (session_id) REFERENCES tarot_sessions (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI 解读';
+
+CREATE TABLE IF NOT EXISTS tarot_interpretation_attempts (
+    id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    interpretation_id    BIGINT UNSIGNED NOT NULL                COMMENT '解读 ID → tarot_interpretations.id',
+    attempt_no           INT UNSIGNED    NOT NULL                COMMENT '第几次 claim(1 起)',
+    attempt_token        CHAR(36)        NOT NULL                COMMENT '本次尝试的 UUID',
+    provider             VARCHAR(32)     NOT NULL                COMMENT 'AI 服务商',
+    model                VARCHAR(64)     NOT NULL                COMMENT '本次使用的模型 ID',
+    prompt_version       VARCHAR(32)     NULL                    COMMENT '本次使用的 Prompt 版本',
+    schema_version       INT UNSIGNED    NULL                    COMMENT '本次使用的 Schema 版本',
+    reasoning_effort     VARCHAR(8)      NULL                    COMMENT '本次使用的推理强度',
+    max_output_tokens    INT UNSIGNED    NULL                    COMMENT '本次使用的输出上限',
+    status               VARCHAR(16)     NOT NULL                COMMENT 'QUEUED/RUNNING/SUCCESS/FAILED/INTERRUPTED',
+    error_code           VARCHAR(64)     NULL                    COMMENT '错误分类',
+    provider_request_id  VARCHAR(128)    NULL                    COMMENT 'Provider 响应 ID 或 request-id',
+    finish_state         VARCHAR(16)     NULL                    COMMENT 'COMPLETED/TRUNCATED/FILTERED/REFUSED/ERROR',
+    prompt_tokens        INT UNSIGNED    NULL                    COMMENT '输入 token 数',
+    completion_tokens    INT UNSIGNED    NULL                    COMMENT '输出 token 数',
+    reasoning_tokens     INT UNSIGNED    NULL                    COMMENT '思考 token 数(Provider 有则记录)',
+    total_tokens         INT UNSIGNED    NULL                    COMMENT '总 token 数',
+    queued_at            DATETIME        NOT NULL                COMMENT 'claim 时间',
+    call_started_at      DATETIME        NULL                    COMMENT '真正发起 Provider HTTP 请求时间',
+    completed_at         DATETIME        NULL                    COMMENT '尝试结束时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_attempt_interpretation_no (interpretation_id, attempt_no),
+    KEY idx_attempt_interpretation (interpretation_id),
+    KEY idx_attempt_call_started (call_started_at),
+    KEY idx_attempt_status_queued (status, queued_at),
+    CONSTRAINT fk_attempt_interpretation FOREIGN KEY (interpretation_id) REFERENCES tarot_interpretations (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI 解读尝试记录';
 
 -- ---------------------------------------------------------------------
 -- 9. user_settings 注册用户设置(每用户一行;游客偏好存浏览器 localStorage)

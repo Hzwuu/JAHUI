@@ -12,6 +12,15 @@ server:
   port: 8080
 
 app:
+  ai:
+    deepseek:
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:}
+      model: ${DEEPSEEK_MODEL:}
+    worker:
+      enabled: ${APP_AI_WORKER_ENABLED:false}
+    reconciler:
+      enabled: ${APP_AI_RECONCILER_ENABLED:false}
   jwt:
     # 生产环境必须配置 JWT_SECRET,否则启动失败;
     # 开发环境缺省时使用安全随机临时密钥(重启后所有令牌失效)

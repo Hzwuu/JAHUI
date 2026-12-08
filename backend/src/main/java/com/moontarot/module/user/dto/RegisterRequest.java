@@ -1,9 +1,11 @@
 package com.moontarot.module.user.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 注册请求。
@@ -23,8 +25,14 @@ public record RegisterRequest(
         String password,
 
         @Email(message = "邮箱格式不正确")
+        @Size(max = 128, message = "邮箱最长 128 个字符")
         String email,
 
         @Size(max = 32, message = "昵称最长 32 个字符")
         String nickname) {
+
+    @AssertTrue(message = "密码的 UTF-8 编码不能超过 72 字节")
+    public boolean isPasswordWithinByteLimit() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
 }
