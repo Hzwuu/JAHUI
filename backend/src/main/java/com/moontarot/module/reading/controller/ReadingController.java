@@ -5,6 +5,7 @@ import com.moontarot.common.api.Result;
 import com.moontarot.common.security.CurrentUser;
 import com.moontarot.module.reading.dto.CreateReadingRequest;
 import com.moontarot.module.reading.dto.FinishManualDrawRequest;
+import com.moontarot.module.reading.dto.HistoryReadingView;
 import com.moontarot.module.reading.dto.ManualDrawDraft;
 import com.moontarot.module.reading.dto.ReadingDetail;
 import com.moontarot.module.reading.dto.ReadingSummary;
@@ -14,6 +15,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.time.ZoneId;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,10 +42,13 @@ public class ReadingController {
 
     private final ReadingService readingService;
     private final ManualDrawService manualDrawService;
+    private final ZoneId historyStorageZone;
 
-    public ReadingController(ReadingService readingService, ManualDrawService manualDrawService) {
+    public ReadingController(ReadingService readingService, ManualDrawService manualDrawService,
+                             @Value("${app.history.created-at-zone:}") String historyStorageZone) {
         this.readingService = readingService;
         this.manualDrawService = manualDrawService;
+        this.historyStorageZone = historyStorageZone.isBlank() ? null : ZoneId.of(historyStorageZone);
     }
 
     @PostMapping
@@ -62,14 +68,18 @@ public class ReadingController {
     }
 
     @GetMapping
-    public Result<PageResult<ReadingSummary>> list(
+    public Result<PageResult<HistoryReadingView.Summary>> list(
             @RequestParam(defaultValue = "1") @Min(1) long page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) long size) {
-        return Result.ok(readingService.list(CurrentUser.userId(), page, size));
+        PageResult<ReadingSummary> result = readingService.list(CurrentUser.userId(), page, size);
+        return Result.ok(new PageResult<>(result.total(), result.page(), result.size(), result.records().stream()
+                .map(row -> HistoryReadingView.Summary.of(row, historyStorageZone))
+                .toList()));
     }
 
     @GetMapping("/{id}")
-    public Result<ReadingDetail> detail(@PathVariable Long id) {
-        return Result.ok(readingService.detail(CurrentUser.userId(), id));
+    public Result<HistoryReadingView.Detail> detail(@PathVariable Long id) {
+        return Result.ok(HistoryReadingView.Detail.of(readingService.detail(CurrentUser.userId(), id),
+                historyStorageZone));
     }
 }

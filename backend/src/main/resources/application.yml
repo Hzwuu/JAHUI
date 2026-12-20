@@ -3,7 +3,7 @@ spring:
     name: moontarot-backend
   datasource:
     # 连接信息全部经环境变量注入,默认值仅用于本地开发
-    url: 'jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:moontarot}?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+    url: 'jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:moontarot}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -12,6 +12,14 @@ server:
   port: 8080
 
 app:
+  registration:
+    # 公网环境建议开启并设置 APP_REGISTRATION_INVITE_CODE；本地开发默认关闭。
+    require-invite: ${APP_REGISTRATION_REQUIRE_INVITE:false}
+    invite-code: ${APP_REGISTRATION_INVITE_CODE:}
+  security:
+    rate-limit:
+      auth-per-minute: ${APP_RATE_LIMIT_AUTH_PER_MINUTE:20}
+      api-per-minute: ${APP_RATE_LIMIT_API_PER_MINUTE:120}
   ai:
     deepseek:
       base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}

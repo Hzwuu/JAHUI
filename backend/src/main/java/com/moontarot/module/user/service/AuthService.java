@@ -13,7 +13,10 @@ import com.moontarot.module.user.mapper.UserMapper;
 import com.moontarot.module.user.mapper.UserSettingMapper;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,12 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
+    @Value("${app.registration.require-invite:false}")
+    private boolean requireInvite;
+
+    @Value("${app.registration.invite-code:}")
+    private String configuredInviteCode = "";
+
     public AuthService(UserMapper userMapper, UserSettingMapper settingMapper,
                        PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userMapper = userMapper;
@@ -41,6 +50,7 @@ public class AuthService {
     /** 注册:创建用户与默认设置,同一事务;用户名/邮箱重复返回 409。 */
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        verifyInviteCode(req.inviteCode());
         String username = req.username().trim();
         String email = req.email() == null || req.email().isBlank()
                 ? null : req.email().trim().toLowerCase(Locale.ROOT);
@@ -77,6 +87,17 @@ public class AuthService {
         settingMapper.insert(setting);
 
         return buildAuthResponse(user);
+    }
+
+    private void verifyInviteCode(String provided) {
+        if (!requireInvite) return;
+        if (configuredInviteCode == null || configuredInviteCode.isBlank()
+                || provided == null || provided.isBlank()
+                || !MessageDigest.isEqual(
+                configuredInviteCode.getBytes(StandardCharsets.UTF_8),
+                provided.getBytes(StandardCharsets.UTF_8))) {
+            throw new BizException(403, "邀请码无效或已失效");
+        }
     }
 
     /** 登录:账号不存在与密码错误统一返回 401,不泄露账号是否存在。 */

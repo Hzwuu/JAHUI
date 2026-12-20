@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
  * @param password 密码:8-64 位
  * @param email    邮箱(可选)
  * @param nickname 昵称(可选,默认取用户名)
+ * @param inviteCode 公网邀请注册码(可选;由服务端配置决定是否必填)
  */
 public record RegisterRequest(
         @NotBlank(message = "用户名不能为空")
@@ -29,7 +30,15 @@ public record RegisterRequest(
         String email,
 
         @Size(max = 32, message = "昵称最长 32 个字符")
-        String nickname) {
+        String nickname,
+
+        @Size(max = 128, message = "邀请码最长 128 个字符")
+        String inviteCode) {
+
+    /** 保留本地测试与旧调用方的四参数构造方式。 */
+    public RegisterRequest(String username, String password, String email, String nickname) {
+        this(username, password, email, nickname, null);
+    }
 
     @AssertTrue(message = "密码的 UTF-8 编码不能超过 72 字节")
     public boolean isPasswordWithinByteLimit() {

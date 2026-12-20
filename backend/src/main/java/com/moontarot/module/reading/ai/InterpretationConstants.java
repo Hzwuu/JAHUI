@@ -6,7 +6,7 @@ package com.moontarot.module.reading.ai;
 public final class InterpretationConstants {
 
     /** Prompt 模板版本;后续变更时递增,便于历史解读追溯。 */
-    public static final String PROMPT_VERSION = "phase6.4-v1";
+    public static final String PROMPT_VERSION = "phase7.5.2-rws-v1";
 
     /** 结构化内容 Schema 版本,写入 InterpretationContent.schemaVersion。 */
     public static final int SCHEMA_VERSION = 1;
