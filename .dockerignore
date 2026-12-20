@@ -1,0 +1,15 @@
+.git
+**/target
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.pfx
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+**/*.log
+android
+outputs
+backups

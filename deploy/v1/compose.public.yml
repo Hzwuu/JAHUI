@@ -1,0 +1,5 @@
+services:
+  frontend:
+    environment:
+      JAHUI_SITE: ${JAHUI_DOMAIN:?}
+    ports: !override ['80:80/tcp', '443:443/tcp']

@@ -1,0 +1,38 @@
+services:
+  backend:
+    environment:
+      APP_AI_WORKER_ENABLED: 'true'
+      APP_AI_RECONCILER_ENABLED: 'true'
+      DEEPSEEK_BASE_URL: https://api.deepseek.com
+      DEEPSEEK_MODEL: deepseek-flash
+      DEEPSEEK_API_KEY: ''
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        DEEPSEEK_API_KEY="$$(cat /run/jahui-ai/key)"
+        test -n "$$DEEPSEEK_API_KEY"
+        export DEEPSEEK_API_KEY
+        exec java -XX:MaxRAMPercentage=75 -Djdk.httpclient.disableRetryConnect=true -Djdk.httpclient.enableAllMethodRetry=false -Djdk.httpclient.redirects.retrylimit=1 -jar /app/app.jar "$$@"
+      - jahui-ai
+    command:
+      - --server.address=0.0.0.0
+      - --server.port=8080
+      - --app.history.created-at-zone=UTC
+      - --app.ai.worker.call-limit=-1
+      - --app.ai.worker.budget-file=
+    volumes:
+      - type: bind
+        source: ${JAHUI_AI_KEY_FILE:?}
+        target: /run/jahui-ai/key
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      private: {}
+      ai_egress:
+        gw_priority: 1
+
+networks:
+  ai_egress:
+    driver: bridge

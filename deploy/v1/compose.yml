@@ -1,0 +1,99 @@
+name: jahui-production
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  db:
+    image: mysql:8.4.9
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+    command: [mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_0900_ai_ci, --default-time-zone=+00:00]
+    cpus: 0.80
+    mem_limit: 640m
+    memswap_limit: 640m
+    environment:
+      MYSQL_DATABASE: moontarot
+      MYSQL_USER: jahui_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes: [mysql_data:/var/lib/mysql]
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u"$$MYSQL_USER" -N -B -e "SELECT 1" "$$MYSQL_DATABASE" >/dev/null']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 20s
+  backend:
+    image: jahui-rehearsal-backend:20261219
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db: {condition: service_healthy}
+    cpus: 0.95
+    mem_limit: 832m
+    memswap_limit: 832m
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_NAME: moontarot
+      DB_USERNAME: jahui_app
+      DB_PASSWORD: ${MYSQL_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      DEEPSEEK_API_KEY: ''
+      DEEPSEEK_MODEL: ''
+      DEEPSEEK_BASE_URL: http://127.0.0.1:1
+      APP_AI_WORKER_ENABLED: 'false'
+      APP_AI_RECONCILER_ENABLED: 'false'
+      APP_REGISTRATION_REQUIRE_INVITE: 'true'
+      APP_REGISTRATION_INVITE_CODE: ${APP_REGISTRATION_INVITE_CODE:-}
+    command: [--server.address=0.0.0.0, --server.port=8080, --app.history.created-at-zone=UTC, --app.ai.worker.call-limit=0]
+    networks: [private]
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8080/actuator/health]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 25s
+  frontend:
+    image: jahui-rehearsal-frontend:20261219
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      backend: {condition: service_healthy}
+    cpus: 0.25
+    mem_limit: 64m
+    memswap_limit: 64m
+    environment:
+      JAHUI_SITE: 'http://:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports: ['127.0.0.1:18449:80/tcp']
+    networks: [private, ingress]
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  private:
+    internal: true
+  ingress:
+    driver: bridge

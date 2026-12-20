@@ -1,0 +1,38 @@
+{
+    admin off
+    skip_install_trust
+}
+
+{$JAHUI_SITE} {
+    encode zstd gzip
+
+    @api path /api/*
+    handle @api {
+        header {
+            Cache-Control "no-store"
+            Pragma "no-cache"
+            -Etag
+            -Last-Modified
+        }
+        reverse_proxy backend:8080 {
+            header_up X-Forwarded-For {remote_host}
+            header_up -Forwarded
+            header_up -X-Real-IP
+        }
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        header {
+            Cache-Control "no-cache"
+            X-Content-Type-Options "nosniff"
+        }
+        file_server
+    }
+}
+
+http://:8081 {
+    bind 127.0.0.1
+    respond /healthz "ok" 200
+}
