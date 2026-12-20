@@ -1,0 +1,54 @@
+@import './assets/fonts/site/fonts.css';
+
+:root {
+  --font-ui: 'JAHUI Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-display: 'JAHUI Display', 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+  --type-display: 2rem;
+  --type-brand: 1.625rem;
+  --type-title: 1.375rem;
+  --type-section: 1.1875rem;
+  --type-body: 1rem;
+  --type-reading: 1.0625rem;
+  --type-small: .875rem;
+}
+html { font-size: 100%; }
+body, button, input, textarea, select { font-family: var(--font-ui); }
+body { font-size: var(--type-body); font-weight: 400; line-height: 1.75; letter-spacing: .005em; }
+button, input, textarea, select { font: inherit; }
+input, textarea, select { font-size: max(1rem, 16px); }
+button, .primary, .secondary { font-size: 1rem; font-weight: 500; line-height: 1.5; letter-spacing: .02em; }
+h1, h2, h3, h4, strong { font-family: var(--font-ui); font-synthesis: none; }
+.page-heading h1, .login-panel h1 { font-family: var(--font-ui); font-size: var(--type-title); font-weight: 600; line-height: 1.4; letter-spacing: .01em; }
+.reading-form ~ h1, .reading-form legend, .spread-copy strong, .history-title { font-weight: 500; }
+.page-heading:has(+ .reading-form) h1, .wordmark, .brand-label { font-family: var(--font-display); }
+.page-heading:has(+ .reading-form) h1 { font-size: var(--type-brand); font-weight: 500; line-height: 1.4; letter-spacing: .04em; }
+.history-meta, small, .quiet-note, .field-hint, .spread-selection { font-size: var(--type-small); font-weight: 400; line-height: 1.6; letter-spacing: 0; }
+.spread-card h2 { font-size: var(--type-section); font-weight: 500; line-height: 1.5; letter-spacing: .01em; }
+.card-meaning { font-size: 1rem; line-height: 1.75; }
+.reading-question, .interpretation, .history-list a { overflow-wrap: anywhere; }
+.site-nav { flex-wrap: wrap; }
+.header-inner { flex-wrap: wrap; }
+.form-stack input, .form-stack textarea, .form-stack label { min-width: 0; }
+.welcome-greeting { font-family: var(--font-welcome) !important; font-size: var(--type-display) !important; font-weight: 300 !important; line-height: 1.45 !important; }
+.welcome-letters { width: 5.24em !important; column-gap: .06em !important; min-height: 1.45em !important; }
+.welcome-subtitle { font-family: var(--font-welcome) !important; font-size: 1rem !important; font-weight: 300 !important; line-height: 1.7 !important; letter-spacing: .04em !important; }
+.welcome-skip { font-family: var(--font-ui) !important; font-size: var(--type-small) !important; }
+.welcome-brand { font-family: var(--font-display) !important; font-size: var(--type-small) !important; }
+.welcome-greeting { max-width: 100%; }
+.welcome-letters { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+.welcome-center { min-width: 0; }
+.startup-welcome .welcome-center { min-height: min-content; }
+.orbit-draw .room { font-family: var(--font-ui); }
+.orbit-draw h1 { font-family: var(--font-display); font-size: var(--type-brand); font-weight: 500; line-height: 1.4; letter-spacing: .04em; }
+.orbit-draw .brand { font-family: var(--font-display); font-size: var(--type-small); }
+.orbit-draw .spread, .orbit-draw .status, .orbit-draw .group-count, .orbit-draw .draw-hint { font-size: var(--type-small); line-height: 1.6; }
+.orbit-draw .position, .orbit-draw .name { font-family: var(--font-ui); font-size: var(--type-small); line-height: 1.6; }
+.orbit-draw .reading-question, .orbit-draw .meaning p { font-size: 1rem; line-height: 1.75; }
+.orbit-draw .actions button, .orbit-draw .detail-close, .orbit-draw .history-link { font-family: var(--font-ui); font-size: 1rem; line-height: 1.5; letter-spacing: .02em; }
+.interpretation .interpretation-heading h2, .interpretation .interpretation-content h4 { font-family: var(--font-ui); font-size: var(--type-section); font-weight: 500; line-height: 1.5; letter-spacing: .01em; }
+.interpretation .interpretation-content h3 { font-family: var(--font-ui); font-size: var(--type-title); font-weight: 600; line-height: 1.4; letter-spacing: .01em; }
+.interpretation .interpretation-content { font-size: var(--type-reading); font-weight: 400; line-height: 1.85; letter-spacing: .01em; }
+.interpretation .interpretation-content p { margin-top: .875rem; }
+.interpretation .interpretation-content li { margin-block: .875rem; }
+.interpretation .interpretation-note, .interpretation .task-label { font-size: var(--type-small); line-height: 1.6; }
+@media (max-width: 350px) { :root { --type-display: 1.875rem; } }

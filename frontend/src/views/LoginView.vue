@@ -12,14 +12,24 @@ const app = useAppStore()
 const username = ref('')
 const password = ref('')
 const confirmation = ref('')
+const inviteCode = ref('')
 const error = ref('')
 const pending = ref(false)
 
 watch(registering, () => {
   password.value = ''
   confirmation.value = ''
+  inviteCode.value = ''
   error.value = ''
 })
+
+function safeRedirect() {
+  const value = route.query.redirect
+  if (typeof value !== 'string') return null
+  if (!value.startsWith('/') || value.startsWith('//')) return null
+  if (/^\/(login|register)(\?|$|\/)/.test(value)) return null
+  return value
+}
 
 async function login() {
   if (pending.value || !username.value.trim() || !password.value) return
@@ -34,11 +44,14 @@ async function login() {
   pending.value = true
   error.value = ''
   try {
-    const authenticate = registering.value ? signUp : signIn
-    app.startSession(await authenticate(username.value.trim(), password.value))
+    app.startSession(await (registering.value
+      ? signUp(username.value.trim(), password.value, inviteCode.value)
+      : signIn(username.value.trim(), password.value)))
     password.value = ''
     confirmation.value = ''
-    await router.replace({ name: 'home' })
+    inviteCode.value = ''
+    const redirect = safeRedirect()
+    await router.replace(redirect ?? { name: 'home' })
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -54,10 +67,11 @@ async function login() {
       <p class="brand-label">JAHUI</p>
       <h1 id="login-title">嘉卉 · 月下秘境</h1>
       <p v-if="registering">创建你的个人账号</p>
+      <p v-else class="page-intro">在月光里，听见自己的声音。</p>
       <form class="form-stack" @submit.prevent="login">
         <label>
           <span>用户名</span>
-          <input v-model="username" name="username" autocomplete="username"
+          <input v-model="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"
             :maxlength="registering ? 32 : 64" :pattern="registering ? '[a-zA-Z0-9_]{3,32}' : undefined"
             :disabled="pending" required />
           <small v-if="registering">3–32 位字母、数字或下划线</small>
@@ -75,14 +89,22 @@ async function login() {
           <input v-model="confirmation" name="confirmation" type="password" autocomplete="new-password"
             :disabled="pending" required />
         </label>
+        <label v-if="registering">
+          <span>邀请码（公网测试版必填）</span>
+          <input v-model="inviteCode" name="inviteCode" autocomplete="off" maxlength="128"
+            :disabled="pending" />
+        </label>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="primary" :disabled="pending" type="submit">
           {{ pending ? (registering ? '注册中…' : '登录中…') : (registering ? '注册并登录' : '登录') }}
         </button>
       </form>
-      <RouterLink v-if="!pending" :to="{ name: registering ? 'login' : 'register' }">
+      <RouterLink v-if="!pending"
+        class="account-switch"
+        :to="{ name: registering ? 'login' : 'register', query: typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : undefined }">
         {{ registering ? '已有账号？去登录' : '还没有账号？创建账号' }}
       </RouterLink>
+      <p class="quiet-note">☾ 一段只属于你的安静时光</p>
     </section>
   </main>
 </template>

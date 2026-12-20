@@ -21,7 +21,7 @@ const router = createRouter({
 router.beforeEach(to => {
   const signedIn = useAppStore().hasSession()
   const accountPage = to.name === 'login' || to.name === 'register'
-  if (!signedIn && !accountPage) return { name: 'login' }
+  if (!signedIn && !accountPage) return { name: 'login', query: { redirect: to.fullPath } }
   if (signedIn && accountPage) return { name: 'home' }
 })
 

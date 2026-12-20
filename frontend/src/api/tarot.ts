@@ -32,11 +32,11 @@ export type ReadingSummary = {
 export type InterpretationStatus = 'NONE' | 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED'
 
 export const interpretationLabels: Record<InterpretationStatus, string> = {
-  NONE: '待生成',
-  PENDING: '等待解读',
-  RUNNING: '正在解读',
-  SUCCESS: '解读完成',
-  FAILED: '解读失败',
+  NONE: '等待倾听',
+  PENDING: '已排队',
+  RUNNING: '正在写下心语',
+  SUCCESS: '心语已抵达',
+  FAILED: '暂未完成',
 }
 
 export type InterpretationContent = {
@@ -84,8 +84,12 @@ export type Page<T> = { total: number; page: number; size: number; records: T[] 
 export const signIn = (username: string, password: string) =>
   request<AuthResponse>({ url: '/auth/login', method: 'POST', data: { username, password } })
 
-export const signUp = (username: string, password: string) =>
-  request<AuthResponse>({ url: '/auth/register', method: 'POST', data: { username, password } })
+export const signUp = (username: string, password: string, inviteCode?: string) =>
+  request<AuthResponse>({
+    url: '/auth/register',
+    method: 'POST',
+    data: { username, password, ...(inviteCode?.trim() ? { inviteCode: inviteCode.trim() } : {}) },
+  })
 
 export const loadSpreads = (signal: AbortSignal) =>
   request<Spread[]>({ url: '/spreads', signal })
@@ -121,6 +125,23 @@ export function requestInterpretation(
   }, token)
 }
 
+const beijingReadingTime = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
 export function formatReadingTime(value: string | null) {
-  return value ? value.replace('T', ' ').slice(0, 16) : '时间未记录'
+  if (!value) return '时间未记录'
+  if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+    return `${value.replace('T', ' ').slice(0, 16)}（时区未确认）`
+  }
+  const instant = new Date(value)
+  if (Number.isNaN(instant.getTime())) return '时间未记录'
+  const parts = Object.fromEntries(beijingReadingTime.formatToParts(instant).map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`
 }

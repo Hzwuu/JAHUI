@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Reading } from '@/api/tarot'
 
-const props = defineProps<{ reading: Reading; revealed?: number[] }>()
-const emit = defineEmits<{ reveal: [positionOrder: number] }>()
+const props = defineProps<{ reading: Reading; revealed?: number[]; inspectOnly?: boolean }>()
+const emit = defineEmits<{ reveal: [positionOrder: number]; inspect: [positionOrder: number] }>()
 
 const isRevealed = (order: number) => props.revealed === undefined || props.revealed.includes(order)
 const cardImage = (code: string) => import.meta.env.BASE_URL + 'cards/' + encodeURIComponent(code) + '.jpg'
@@ -23,6 +23,10 @@ const cardImage = (code: string) => import.meta.env.BASE_URL + 'cards/' + encode
         <span>翻开</span>
       </button>
       <template v-else>
+        <button v-if="inspectOnly" class="inspect-card" type="button" :aria-label="'查看' + draw.positionName + '牌义：' + draw.card?.nameZh" @click="emit('inspect', draw.positionOrder)">
+          <img v-if="draw.card" class="card-face" :class="{ reversed: draw.orientation === 'REVERSED' }" :src="cardImage(draw.card.code)" :alt="draw.card.nameZh" width="400" height="660" />
+        </button>
+        <template v-else>
         <img
           v-if="draw.card"
           class="card-face"
@@ -35,7 +39,12 @@ const cardImage = (code: string) => import.meta.env.BASE_URL + 'cards/' + encode
         <h2>{{ draw.card?.nameZh ?? '卡牌已不可用' }}</h2>
         <p class="orientation">{{ draw.orientation === 'REVERSED' ? '逆位' : '正位' }}</p>
         <p class="card-meaning">{{ draw.meaning ?? '这张牌暂缺基础牌义。' }}</p>
+        </template>
       </template>
     </li>
   </ol>
 </template>
+
+<style scoped>
+.inspect-card { padding:0; border:0; background:transparent; color:inherit; }
+</style>

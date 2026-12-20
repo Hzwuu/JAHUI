@@ -1,7 +1,7 @@
 .orbit-draw { display:grid; justify-items:center; padding:clamp(4px,2vw,16px); }
 .orbit-draw [hidden] { display:none !important; }
 .orbit-draw .room {
-  --paper:#fff4de; --quiet:#d8d9ee; --gold:#f4d79b; --line:#596084; --stock-corner:3.5px;
+  --paper:#fff4de; --quiet:#d8d9ee; --gold:#f4d79b; --line:#8990ac; --stock-corner:3.5px;
   --foil-art:url("../assets/draw/foil-back.avif");
   --observatory:url("../assets/draw/observatory.avif");
   position:relative; isolation:isolate; box-sizing:border-box; width:min(100%,420px);
@@ -20,48 +20,17 @@
   background:radial-gradient(ellipse at 50% 41%,#161b3900 39%,#0b102238 78%,#0b10226b);
 }
 .orbit-draw header { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:0 0 10px; }
+.orbit-draw .stage-back { display:block; min-height:44px; padding:4px 0; margin-bottom:8px; border:0; background:transparent; color:var(--gold); font-size:14px; text-align:left; }
 .orbit-draw .brand { font:14px Georgia,serif; letter-spacing:.2em; color:var(--gold); }
 .orbit-draw .spread,.orbit-draw .status { font-size:13px; color:var(--quiet); }
 .orbit-draw h1 { margin:0; font:600 24px/1.35 'Songti SC',SimSun,serif; }
 .orbit-draw .reading-question { margin:.45rem 0; font-size:14px; }
 .orbit-draw .status { margin:6px 0 0; min-height:20px; }
 .orbit-draw .info { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-.orbit-draw .field {
-  position:relative; height:260px; margin:0 -2px;
-  background:radial-gradient(ellipse at 50% 54%,#8d7feb1b,transparent 62%);
-}
-.orbit-draw .track {
-  position:absolute; inset:0 auto auto 0; width:200px; height:200px; box-sizing:border-box;
-  transform-origin:0 0; border:1px solid #e1b8799c; border-radius:50%; pointer-events:none;
-  background:radial-gradient(circle,#7761b742,#201d4e60 55%,#13142aa8 86%);
-  box-shadow:inset 0 0 0 5px #aa98ff1e,0 0 18px #917aff55;
-}
-.orbit-draw .track::after {
-  content:""; position:absolute; inset:8px; border:1px solid #b8a0ff52;
-  border-radius:inherit; pointer-events:none;
-}
-.orbit-draw .shadow-layer { position:absolute; inset:0; pointer-events:none; }
-.orbit-draw .cast-shadow {
-  position:absolute; inset:0 auto auto 0; width:100px; height:100px; transform-origin:0 0;
-  background:radial-gradient(ellipse,#060615be 7%,#0b071a5c 40%,transparent 72%);
-}
-.orbit-draw .group-count {
-  color:var(--quiet); font-size:12px; flex:none;
-}
-.orbit-draw .orbit { position:absolute; inset:0; }
 .orbit-draw .back-art {
   background:#21161d var(--foil-art) center / calc(100% + 1px) calc(100% + 1px) no-repeat;
   box-sizing:border-box; border-radius:var(--stock-corner);
   box-shadow:inset 0 0 0 .65px #bf9c6c82,0 .8px .3px #7b5b43b8,0 2px 4px #0e08146e;
-}
-.orbit-draw .orbit-card {
-  position:absolute; inset:0 auto auto 0; width:100px; height:150px; transform-origin:0 0;
-  background:none; border:0; border-radius:6px;
-  padding:0; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
-}
-.orbit-draw .orbit-card:disabled { pointer-events:none; }
-.orbit-draw .orbit-card::before {
-  content:""; position:absolute; inset:0 calc(-1 * var(--tap-pad,0px));
 }
 .orbit-draw .orbit-face {
   position:absolute; inset:0; border-radius:inherit; pointer-events:none;
@@ -89,6 +58,10 @@
 }
 .orbit-draw .history-link { display:inline-flex; align-items:center; }
 .orbit-draw .round-actions { margin-top:18px; }
+.orbit-draw .actions .round-link { min-height:48px; padding:6px 10px; border:0; background:transparent; box-shadow:none; text-decoration:underline; text-underline-offset:.25em; }
+.orbit-draw .actions button, .orbit-draw .detail-close, .orbit-draw .history-link { min-height:48px; font-size:14px; }
+.orbit-draw .draw-hint { color:var(--quiet); text-align:center; font-size:12px; margin:10px 0; }
+.orbit-draw .meaning p { font-size:16px; line-height:1.85; overflow-wrap:anywhere; }
 .orbit-draw .save-error { margin-top:12px; }
 .orbit-draw .controls { display:flex; gap:6px; justify-content:center; }
 .orbit-draw .slots { list-style:none; padding:0; margin:14px 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
@@ -99,7 +72,7 @@
 .orbit-draw .name { color:var(--gold); }
 .orbit-draw .slot { display:grid; place-items:center; position:relative; width:min(100%,76px); aspect-ratio:2/3; padding:0; border:0; background:none; perspective:550px; }
 .orbit-draw .slot-outline {
-  display:grid; place-items:center; position:absolute; inset:0; border:1px solid #8b8eb977; border-radius:5px; color:var(--gold);
+  display:grid; place-items:center; position:absolute; inset:0; border:1px solid #9692ae; border-radius:5px; color:var(--gold);
   background:linear-gradient(150deg,#35355b88,#1b203b79 53%,#1b203b35);
 }
 .orbit-draw .slot.filled .slot-outline { visibility:hidden; }
@@ -118,8 +91,38 @@
 .orbit-draw .detail img { display:block; width:min(100%,232px); height:auto; border-radius:6px; box-shadow:0 8px 22px #0c0815a8; }
 .orbit-draw img.reversed { rotate:180deg; }
 .orbit-draw .slot:disabled { opacity:1; }
-.orbit-draw .room[data-phase="settling"] .orbit { opacity:.48; }
+
 @media(prefers-reduced-motion:reduce) {
   .orbit-draw .slot-turn { transition:none; }
   .orbit-draw .flight::after { animation:none; }
 }
+
+/* Three complete foreground cards share one perspective arc. Cropped hints never receive input. */
+.orbit-draw .moon-window { position:relative; height:244px; margin:0 -2px; overflow:hidden; perspective:650px; touch-action:pan-y pinch-zoom; background:radial-gradient(ellipse at 50% 65%,#a6a3e518,transparent 67%); }
+.orbit-draw .moon-track { position:absolute; left:4%; right:4%; top:33%; height:42%; border:1px solid #dcc08b45; border-radius:50%; transform:rotateX(38deg); pointer-events:none; box-shadow:0 0 0 5px #dcc08b08; }
+.orbit-draw .moon-track::after { content:""; position:absolute; inset:8px -9px; border:1px solid #dcc08b1c; border-radius:50%; }
+.orbit-draw .procession-moon { position:absolute; z-index:130; left:1%; top:18%; font-size:clamp(62px,19vw,82px); line-height:1; color:var(--gold); opacity:var(--moon-opacity,1); pointer-events:none; text-shadow:0 3px 24px #dcc08b25; }
+.orbit-draw .entering .procession-moon { animation:jahui-moon-arrives 420ms ease-out both; }
+@keyframes jahui-moon-arrives { from { opacity:0; } to { opacity:var(--moon-opacity,1); } }
+.orbit-draw .orbit { position:absolute; inset:0; transform-style:preserve-3d; }
+.orbit-draw .orbit-card { display:none; position:absolute; left:50%; top:48%; width:var(--window-card-width,72px); height:calc(var(--window-card-width,72px) * 1.5); min-width:0; min-height:0; transform-origin:center; background:none; border:0; border-radius:5px; padding:0; touch-action:pan-y pinch-zoom; -webkit-tap-highlight-color:transparent; transition:transform 220ms ease,opacity 180ms ease; }
+.orbit-draw .orbit-card:disabled { pointer-events:none; }
+.orbit-draw .entering .orbit-card, .orbit-draw .moving .orbit-card { transition:none; }
+.orbit-draw .window-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:56px; margin-top:0; }
+.orbit-draw .window-toolbar button { display:grid; place-items:center; flex:none; width:48px; min-height:48px; padding:0; color:var(--gold); border:1px solid #8990ac80; border-radius:50%; background:#10172c; font-size:26px; line-height:1; touch-action:manipulation; }
+.orbit-draw .window-toolbar .browse-step { color:#dcc08b; border:0; border-radius:8px; background:transparent; box-shadow:none; }
+.orbit-draw .browse-chevron { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.orbit-draw .browse-chevron.is-next { transform:rotate(180deg); }
+.orbit-draw .window-toolbar .skip-procession { width:auto; margin-inline:auto; border-radius:24px; padding:8px 18px; font-size:14px; }
+.orbit-draw .window-toolbar .draw-hint { font-size:14px; line-height:1.65; margin:0; text-align:center; }
+.orbit-draw .window-toolbar .draw-hint span { font-size:12px; color:var(--quiet); }
+.orbit-draw .group-count { flex:none; color:var(--quiet); font-size:12px; }
+.orbit-draw .info { min-height:46px; align-items:center; }
+.orbit-draw .info .status { margin:0; }
+.orbit-draw .slots { margin-top:12px; padding-top:12px; border-top:1px solid #8990ac50; gap:10px; }
+.orbit-draw .slot { width:52px; min-width:48px; min-height:78px; }
+.orbit-draw .slots.single .slot { width:60px; min-height:90px; }
+.orbit-draw .flight-check { position:absolute; top:4px; right:4px; z-index:2; display:grid; place-items:center; width:22px; height:22px; color:#160f21; background:var(--gold); border-radius:50%; font-size:15px; }
+.orbit-draw .meaning:has(.detail:not([style*="display: none"])) { overflow-wrap:anywhere; }
+.orbit-draw .moon-window:focus-visible { outline:2px solid var(--paper); outline-offset:-3px; border-radius:12px; }
+@media(prefers-reduced-motion:reduce) { .orbit-draw .orbit-card { transition:none; } .orbit-draw .procession-moon { animation:none; } }
